@@ -3,43 +3,56 @@
 기존 오픈소스 `klue/bert-base`는 빠진 자리에 `[MASK]`가 있어야만 단어를 복원할 수 있다.
 실제 문장에는 `[MASK]` 표시가 없으므로, 빠진 위치를 스스로 찾아서 복원하도록 개선한다.
 
+## 데이터셋
+
+단어가 빠진 문장 데이터셋은 따로 없어서 `../data`의 맞춤법 데이터 정답 문장에서 직접 만든다 (`make_dataset.ipynb`).
+
+1. 정답 문장만 남기고 중복 제거, 5~25어절 문장만 사용
+2. test에서 train과 같은 문장 제외
+3. Kiwi 형태소 분석으로 일반명사(NNG) 하나로만 된 두 글자 이상 어절을 찾아 하나를 지움
+4. 학습 13,732문장, 검증 2,000문장, 테스트 2,000문장 + K-NCT에서 실제로 말이 빠진 문장 70개
+
 ## 방법
+
+**1. 학습 없이 위치 찾기** (`restore_nomask.py`)
 
 1. 단어 사이의 모든 자리에 `[MASK]`를 하나씩 넣어 본다
 2. 두 글자 이상 한글 단어가 가장 자신 있게 들어가는 자리 5개를 고른다 (1단계)
-3. 그 5개 자리에 단어를 채워 보고, 완성된 문장이 가장 자연스러운 자리를 고른다 (2단계)
-   - 자연스러움 점수: 토큰을 하나씩 가리고 원래 토큰을 맞힐 확률의 합
-4. 고른 자리에 `[MASK]` 1개 또는 2개를 넣어 단어를 채운다
+3. 그 5개 자리에 단어를 채워 보고, 완성된 문장이 가장 자연스러운(PLL) 자리를 고른다 (2단계)
 
-따로 학습하지 않고 기존 모델만 사용한다.
+**2. 위치 찾기 head 학습** (`kaggle_gap.ipynb`)
 
-## 테스트 데이터
-
-KoreaSpellingCorrection `data/train.csv`의 정답 문장에서 일반명사로만 된 어절 하나를 지웠다 (100문장).
+- BERT 출력 위에 `Linear(768→1)`을 붙여 각 어절의 첫 토큰(맨 끝 자리는 `[SEP]`)에 "빠진 자리" 점수를 매긴다
+- 위치 손실 + MLM 손실(빠진 단어 맞히기)을 함께 학습한다
+- 점수가 가장 높은 자리에 `[MASK]` 1~3개를 넣고 MLM으로 단어를 채운다
 
 ## 결과
 
-| 항목 | 정확도 |
-|---|---|
-| 무작위로 위치 고르기 | 9% |
-| 빠진 위치 찾기 (1단계만) | 30% |
-| 빠진 위치 찾기 (2단계) | 49% |
-| 위치 1칸 차이 이내 | 65% |
-| 위치와 단어 모두 맞힘 | 16% |
-| 참고: 위치를 알려 줬을 때 단어 맞히기 (기존 방식) | 22% |
+test 2,000문장 (자세한 표: `results/kaggle_results.md`)
+
+| 방법 | 위치 정확도 | 위치+단어 | 단어 (위치 알려 줌) |
+|---|---|---|---|
+| 무작위 | 10.9% | - | - |
+| 학습 없음 (방법 1) | 44.5% | 13.9% | 20.3% |
+| BERT 학습 | 62.4% | 17.9% | 26.8% |
+| RoBERTa-large + 데이터 늘리기 | **70.3%** | **25.6%** | **35.9%** |
 
 ## 실행
 
 ```bash
-pip install kiwipiepy torch "transformers==4.46.3" pandas
-cd word_restore
+# 데이터셋 만들기 (CPU, dataset/ 폴더에 CSV 저장)
+jupyter nbconvert --to notebook --execute make_dataset.ipynb
+
+# 학습 없는 방법 (train.csv 100문장)
 python restore_nomask.py ../data/train.csv results/restore_nomask_100.csv 100
 ```
 
+`kaggle_gap.ipynb`는 Kaggle(GPU T4 x2, Internet On)에서 `data/` 폴더를 Dataset으로 추가해 실행한다. 실험 6개에 약 1시간.
+
 ## 파일
 
-- `make_blank.py`: `[MASK]` 단어 복원 데이터 만들기
-- `restore_nomask.py`: `[MASK]` 없이 위치 찾기와 복원 테스트
-- `results/restore_nomask_100.csv`: 2단계 결과 100문장
-- `results/restore_nomask_300_1단계.csv`: 1단계 결과 300문장
-- `results/examples.txt`: 성공·실패 예시
+- `make_dataset.ipynb`: 전처리 과정을 포함한 데이터셋 만들기
+- `restore_nomask.py`: 방법 1 (학습 없이 위치 찾기)
+- `kaggle_gap.ipynb`: 방법 2 학습과 실험 6개 비교
+- `results/restore_nomask_100.csv`: 방법 1 결과 100문장
+- `results/kaggle_results.md`: Kaggle 실험 결과 표
