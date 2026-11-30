@@ -49,10 +49,22 @@ python restore_nomask.py ../data/train.csv results/restore_nomask_100.csv 100
 
 `kaggle_gap.ipynb`는 Kaggle(GPU T4 x2, Internet On)에서 `data/` 폴더를 Dataset으로 추가해 실행한다. 실험 6개에 약 1시간.
 
+## 데모
+
+`demo.ipynb`: 문장을 넣으면 빠진 위치 후보 3개와 복원한 문장을 보여 준다. GPU 없이 CPU에서도 동작한다.
+
+1. 모델 폴더 `model/`(약 420MB)을 받아 `word_restore/model/`에 넣는다 (GitHub 용량 제한으로 저장소에는 없음)
+2. `pip install -r requirements.txt`
+3. `demo.ipynb`를 위에서부터 실행하고, 마지막 셀의 문장을 바꿔 시연
+
+데모 모델은 `kaggle_gap.ipynb`와 같은 코드로 학습한 BERT + 데이터 늘리기 모델이다 (test 위치 정확도 64.9%, 위치+단어 17.6%).
+
 ## 파일
 
 - `make_dataset.ipynb`: 전처리 과정을 포함한 데이터셋 만들기
 - `restore_nomask.py`: 방법 1 (학습 없이 위치 찾기)
 - `kaggle_gap.ipynb`: 방법 2 학습과 실험 6개 비교
+- `demo.ipynb`: 데모 시연
+- `dataset/`: 만든 데이터셋 (학습·검증·테스트·K-NCT)
 - `results/restore_nomask_100.csv`: 방법 1 결과 100문장
 - `results/kaggle_results.md`: Kaggle 실험 결과 표
