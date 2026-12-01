@@ -53,9 +53,19 @@ python restore_nomask.py ../data/train.csv results/restore_nomask_100.csv 100
 
 `demo.ipynb`: 문장을 넣으면 빠진 위치 후보 3개와 복원한 문장을 보여 준다. GPU 없이 CPU에서도 동작한다.
 
-1. 모델 폴더 `model/`(약 420MB)을 받아 `word_restore/model/`에 넣는다 (GitHub 용량 제한으로 저장소에는 없음)
+모델 폴더(약 420MB)는 GitHub 용량 제한으로 저장소에 없어서 `word_restore_model.zip`으로 따로 전달한다.
+
+**Colab** (설치 필요 없음)
+
+1. 구글 드라이브 `내 드라이브`에 `word_restore_model.zip`을 올린다
+2. [Colab에서 demo.ipynb 열기](https://colab.research.google.com/github/jjs0108/miniproject2/blob/main/word_restore/demo.ipynb)
+3. 위에서부터 실행 (첫 셀에서 드라이브 연결을 허용), 마지막 셀의 문장을 바꿔 시연
+
+**로컬**
+
+1. 압축을 풀어 `word_restore/model/`에 넣는다
 2. `pip install -r requirements.txt`
-3. `demo.ipynb`를 위에서부터 실행하고, 마지막 셀의 문장을 바꿔 시연
+3. `demo.ipynb`를 위에서부터 실행
 
 데모 모델은 `kaggle_gap.ipynb`와 같은 코드로 학습한 BERT + 데이터 늘리기 모델이다 (test 위치 정확도 64.9%, 위치+단어 17.6%).
 
